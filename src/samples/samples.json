@@ -1,0 +1,113 @@
+[
+  {
+    "title": "Two Sum",
+    "language": "python",
+    "code": "def two_sum(nums, target):\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n    return None\n",
+    "explain": {
+      "sentences": [
+        {
+          "text": "The function `two_sum` looks for two different positions in `nums` whose values add up to `target`.",
+          "startLine": 1,
+          "endLine": 5,
+          "names": ["two_sum", "nums", "target"]
+        },
+        {
+          "text": "It compares every value with each value after it, using one loop for `i` and a second loop inside it for `j`.",
+          "startLine": 2,
+          "endLine": 3,
+          "names": ["i", "j"]
+        },
+        {
+          "text": "It returns the two positions as soon as it finds a match, and returns `None` if there isn't one.",
+          "startLine": 4,
+          "endLine": 6,
+          "names": []
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "reason": "For n numbers, the inner loop can run about n times for each step of the outer loop."
+      },
+      "limitation": null
+    },
+    "optimize": {
+      "changed": true,
+      "code": "def two_sum(nums, target):\n    seen = {}\n    for i, value in enumerate(nums):\n        if target - value in seen:\n            return [seen[target - value], i]\n        seen.setdefault(value, i)\n    return None\n",
+      "summary": "This version remembers the values it has already seen in a dictionary, so it needs one pass instead of two nested loops.",
+      "risks": "It uses extra memory, requires hashable values, and can return a different valid pair when there are several."
+    }
+  },
+  {
+    "title": "Debounce",
+    "language": "javascript",
+    "code": "function debounce(callback, delay) {\n  let timer = null;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => callback(...args), delay);\n  };\n}\n",
+    "explain": {
+      "sentences": [
+        {
+          "text": "The function `debounce` wraps `callback` so that it runs only after calls have stopped for `delay` milliseconds.",
+          "startLine": 1,
+          "endLine": 7,
+          "names": ["debounce", "callback", "delay"]
+        },
+        {
+          "text": "Each new call cancels the previous `timer` with `clearTimeout` and starts a new one.",
+          "startLine": 4,
+          "endLine": 5,
+          "names": ["timer", "clearTimeout"]
+        },
+        {
+          "text": "When a timer finishes, `callback` receives the arguments from the latest call.",
+          "startLine": 5,
+          "endLine": 5,
+          "names": ["callback"]
+        }
+      ],
+      "complexity": {
+        "time": "O(1)",
+        "space": "O(1)",
+        "reason": "Each call does a fixed amount of work and keeps one timer, not counting the work done by the callback."
+      },
+      "limitation": "What the callback itself does isn't shown in this snippet."
+    },
+    "optimize": {
+      "changed": false,
+      "code": "",
+      "summary": "This is already short, clear and efficient.",
+      "risks": null
+    }
+  },
+  {
+    "title": "Misleading name",
+    "language": "python",
+    "code": "def add(a, b):\n    # Adds two numbers together\n    return a - b\n",
+    "explain": {
+      "sentences": [
+        {
+          "text": "Despite its name, the function `add` subtracts `b` from `a` and returns the result.",
+          "startLine": 1,
+          "endLine": 3,
+          "names": ["add", "a", "b"]
+        },
+        {
+          "text": "The comment says it adds the numbers, which doesn't match the code.",
+          "startLine": 2,
+          "endLine": 3,
+          "names": []
+        }
+      ],
+      "complexity": {
+        "time": "O(1)",
+        "space": "O(1)",
+        "reason": "It performs a single subtraction."
+      },
+      "limitation": null
+    },
+    "optimize": {
+      "changed": false,
+      "code": "",
+      "summary": "There is nothing to speed up. Either the name and comment or the minus sign is wrong, and only the author can say which.",
+      "risks": null
+    }
+  }
+]

@@ -1,0 +1,21 @@
+/** Every size, rate and time limit in one place. */
+export const LIMITS = Object.freeze({
+  maxCharacters: 20_000,
+  maxLines: 500,
+  maxLineLength: 1_000,
+  maxEstimatedTokens: 12_000,
+  maxSyntaxDepth: 500,
+  maxPromptFacts: 150,
+  requestBody: '128kb',
+  requestsPerMinute: 10,
+  concurrentRequests: 2,
+  loginAttempts: 5,
+  loginWindowMs: 15 * 60 * 1000,
+  sessionMs: 8 * 60 * 60 * 1000,
+  workflowTimeoutMs: 90_000,
+  maxOutputTokens: 16_000,
+  reasoningEffort: 'low',
+  maxAttempts: 2,
+  networkRetries: 2,
+  cacheEntries: 100,
+});

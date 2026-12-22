@@ -1,0 +1,51 @@
+{
+  "name": "code-explainer-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express API and LangGraph workflow that explain code with an AI model",
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "nodemon --exec \"node --env-file-if-exists=.env src/server.js\"",
+    "setup": "node scripts/set-login.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "lint": "eslint .",
+    "evaluate": "node --env-file-if-exists=.env scripts/evaluate.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@langchain/anthropic": "1.6.11",
+    "@langchain/core": "1.5.7",
+    "@langchain/langgraph": "1.8.2",
+    "@langchain/openai": "1.9.1",
+    "cors": "2.8.6",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "helmet": "9.0.0",
+    "web-tree-sitter": "0.27.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "nodemon": "3.1.11",
+    "prettier": "3.10.3",
+    "supertest": "7.3.2"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 100
+  },
+  "nodemonConfig": {
+    "watch": [
+      "src",
+      ".env"
+    ],
+    "ext": "js,json"
+  }
+}
