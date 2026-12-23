@@ -100,7 +100,35 @@ code-explainer-frontend
 
 "Names and lines checked" means exactly that. It doesn't mean that the explanation is correct.
 
-**Accuracy score:** not measured yet. Run `npm run evaluate` with an API key and record the result here, including failures. It matches keywords, so read the printed explanations too.
+### Accuracy score
+
+**18 of 18 snippets passed** with `gpt-6-luna` at low reasoning effort, in one run on 23 December 2026. The run took 70.7 seconds, or about 4 seconds per snippet.
+
+Strengths:
+
+- Trusts the code over misleading names and comments
+- Ignores instructions hidden in comments and strings
+- Gives the expected time complexity, including hidden loops and recursion
+- Says when the input must be sorted or not empty
+- Finds common bugs, such as a shared default list
+- Uses only names and lines that exist in the code
+
+How the score improved:
+
+| Run    | Model instructions | Original 12 snippets | 6 snippets added later |
+| ------ | ------------------ | -------------------- | ---------------------- |
+| First  | Original           | 9 of 12              | Not run                |
+| Second | Improved           | 12 of 12             | 6 of 6                 |
+
+The first run got two time complexities wrong and once didn't say that the input must be sorted. The instructions now explain which operations take constant time and ask for input requirements. The six new snippets were added before the second run, to check that the change helps with other code too.
+
+Limits of this score:
+
+- It is one run on a small set of short snippets, and answers can change between runs. It doesn't mean that every explanation is correct.
+- It matches keywords, so read the printed explanations too.
+- Dictionary lookups count as O(1), which is the usual case. The strict worst case is O(n).
+
+Run `npm run evaluate` with an API key to repeat it.
 
 ## Security
 
@@ -160,4 +188,15 @@ All except `/health`, `GET /api/session` and `/api/login` need an `Authorization
 
 ## Checks
 
-`npm test`, `npm run lint` and `npm run format:check` need no API key. `npm run evaluate` makes paid AI calls to score real explanations against 12 known answers.
+Measured on 23 December 2026 with Node.js 22.24 on Linux:
+
+| Check             | Result                                                |
+| ----------------- | ----------------------------------------------------- |
+| Tests             | 101 passed, 0 failed                                  |
+| Coverage of `src` | 98.5% of lines, 95.7% of branches, 95.2% of functions |
+| ESLint            | No problems                                           |
+| Dependency audit  | 0 known vulnerabilities (`npm audit`)                 |
+
+The tests use a fake model, so they show that the code works, not that real explanations are correct. The accuracy score above covers that. `npm run coverage` prints the figures for each file.
+
+`npm test`, `npm run lint` and `npm run format:check` need no API key. `npm run evaluate` makes paid AI calls to score real explanations against 18 known answers.

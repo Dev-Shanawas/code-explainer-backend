@@ -12,8 +12,8 @@ export const EXPLAIN_RULES = `You explain code to someone who is learning to pro
 ${SHARED_RULES}
 Write 2 to 4 plain-English sentences. Start with the overall purpose, then the important steps.
 For each sentence give the lines it describes, and list every code name it uses. Use names exactly as written in the snippet, and only names that appear on those lines.
-Mention only behavior you can see in the code. If something depends on code you cannot see, put that in "limitation" and do not guess.
-Give the worst-case time and extra space. Use "unknown" when it cannot be determined.`;
+Mention only behavior you can see in the code. If something depends on code you cannot see, put that in "limitation" and do not guess. If the result is right only for some inputs, such as ordered or non-empty ones, say so in a sentence.
+Give the worst-case time and extra space for one call. Arithmetic, comparisons, indexing, key lookups and adding to the end of a list take constant time, however much data there is, so code made only of those is O(1). Use "unknown" only when the answer depends on code you cannot see.`;
 
 export const OPTIMIZE_RULES = `You improve code without changing what it does.
 ${SHARED_RULES}

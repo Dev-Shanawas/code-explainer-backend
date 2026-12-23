@@ -12,6 +12,7 @@
     "dev": "nodemon --exec \"node --env-file-if-exists=.env src/server.js\"",
     "setup": "node scripts/set-login.js",
     "test": "node --test \"test/**/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" \"test/**/*.test.js\"",
     "lint": "eslint .",
     "evaluate": "node --env-file-if-exists=.env scripts/evaluate.js",
     "format": "prettier --write .",
