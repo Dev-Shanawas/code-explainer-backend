@@ -2,11 +2,10 @@ import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { logger } from './logger.js';
 import { createSampleModel } from './samples/index.js';
+import { disableTracing } from './tracing.js';
 import { createModel } from './workflow/model.js';
 
-// LangSmith would send every prompt to another service, so it stays off.
-process.env.LANGSMITH_TRACING = 'false';
-process.env.LANGCHAIN_TRACING_V2 = 'false';
+disableTracing();
 
 function start() {
   let config;

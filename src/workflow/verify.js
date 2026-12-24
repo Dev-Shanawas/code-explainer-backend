@@ -1,6 +1,7 @@
 import { LIMITS } from '../limits.js';
 import { analyze } from '../parser/index.js';
 import { LANGUAGES } from '../parser/languages.js';
+import { addsHiddenCharacters } from '../validation/text.js';
 
 const IDENTIFIER = /[\p{L}_$][\p{L}\p{N}_$]*/gu;
 const MAX_SENTENCE_LENGTH = 600;
@@ -99,26 +100,57 @@ export function compareComplexity(time, facts) {
  * Checks an optimized program without running it.
  * @returns {string[]} Problems found
  */
-export function verifyOptimization({ reply, facts, language }) {
+export function verifyOptimization({ reply, facts, language, code }) {
   if (!reply.changed) return [];
   if (reply.code.trim() === '') return ['The optimized code is empty.'];
   if (reply.code.length > LIMITS.maxCharacters * 2) return ['The optimized code is too long.'];
+  if (addsHiddenCharacters(reply.code, code)) {
+    return ['The optimized code adds invisible characters or their <U+...> labels.'];
+  }
 
   const optimized = analyze(language, reply.code);
   if (optimized.errorCount > 0) {
     return [`The optimized code has a syntax error near line ${optimized.errorLines[0]}.`];
   }
-  const available = new Map(
-    optimized.functions.filter((item) => item.topLevel).map((item) => [item.name, item.params]),
-  );
-  return facts.functions
-    .filter((item) => item.topLevel && item.name)
-    .flatMap(({ name, params }) => {
-      if (!available.has(name)) return [`The function "${name}" is missing.`];
-      return sameParameters(available.get(name), params)
-        ? []
-        : [`The parameters of "${name}" changed from ${params} to ${available.get(name)}.`];
-    });
+  const missingClasses = namedAtTopLevel(facts.classes)
+    .map(({ name }) => name)
+    .filter((name) => !optimized.classes.some((item) => item.topLevel && item.name === name));
+  const available = signaturesByName(optimized.functions);
+  const problems = missingClasses.map((name) => `The class "${name}" is missing.`);
+
+  for (const [name, signatures] of signaturesByName(facts.functions)) {
+    if (missingClasses.some((className) => name.startsWith(`${className}.`))) continue;
+    const found = available.get(name);
+    if (!found) {
+      problems.push(`The function "${name}" is missing.`);
+      continue;
+    }
+    const changed = signatures.find(
+      (params) => !found.some((other) => sameParameters(other, params)),
+    );
+    if (changed !== undefined) {
+      problems.push(
+        `The parameters of "${name}" changed from ${changed} to ${found.join(' or ')}.`,
+      );
+    }
+  }
+  return problems;
+}
+
+const namedAtTopLevel = (items) => items.filter((item) => item.topLevel && item.name);
+
+/**
+ * Groups parameters by full name, such as `Cart.add`. One name can have several,
+ * because a property's getter and setter share it.
+ * @returns {Map<string, string[]>}
+ */
+function signaturesByName(functions) {
+  const signatures = new Map();
+  for (const { owner, name, params } of namedAtTopLevel(functions)) {
+    const fullName = owner ? `${owner}.${name}` : name;
+    signatures.set(fullName, [...(signatures.get(fullName) ?? []), params]);
+  }
+  return signatures;
 }
 
 function sameParameters(left, right) {

@@ -3,11 +3,11 @@ import { CASES } from '../eval/cases.js';
 import { grade } from '../eval/grade.js';
 import { loadConfig } from '../src/config.js';
 import { LIMITS } from '../src/limits.js';
+import { disableTracing } from '../src/tracing.js';
 import { createExplainer } from '../src/workflow/explain.js';
 import { createModel } from '../src/workflow/model.js';
 
-process.env.LANGSMITH_TRACING = 'false';
-process.env.LANGCHAIN_TRACING_V2 = 'false';
+disableTracing();
 
 const config = loadConfig({ ...process.env, SAMPLE_MODE: 'false' });
 const explain = createExplainer(createModel(config));

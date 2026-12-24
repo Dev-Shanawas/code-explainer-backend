@@ -90,13 +90,13 @@ code-explainer-frontend
 
 ## Hallucinations and accuracy
 
-| Risk                                    | What the app does                                                               | What it can't catch                   |
-| --------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------- |
-| Invented names or lines                 | Looks up each one in the syntax tree                                            | A real name described wrongly         |
-| Misleading names or comments            | Tells the model to trust the code over its names and comments                   | Subtle cases                          |
-| Wrong complexity                        | Shows the parser's loop nesting next to the estimate and points out a mismatch  | Work hidden in library calls          |
-| Missing context                         | Gives the model a place to say what it can't tell                               | Confident guesses                     |
-| Optimized code that behaves differently | Checks its syntax, function names and parameters, and labels it as not executed | Changed logic with the same signature |
+| Risk                                    | What the app does                                                                          | What it can't catch                   |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------- |
+| Invented names or lines                 | Looks up each one in the syntax tree                                                       | A real name described wrongly         |
+| Misleading names or comments            | Tells the model to trust the code over its names and comments                              | Subtle cases                          |
+| Wrong complexity                        | Shows the parser's loop nesting next to the estimate and points out a mismatch             | Work hidden in library calls          |
+| Missing context                         | Gives the model a place to say what it can't tell                                          | Confident guesses                     |
+| Optimized code that behaves differently | Checks its syntax, class and function names, and parameters, and labels it as not executed | Changed logic with the same signature |
 
 "Names and lines checked" means exactly that. It doesn't mean that the explanation is correct.
 
@@ -137,7 +137,7 @@ Run `npm run evaluate` with an API key to repeat it.
 - **Login:** the password is stored as a salted scrypt hash. Logging in returns a random token that lasts 8 hours and is kept for that browser tab. The server stores only its hash, and logging out cancels it. Five failed attempts cause a 15-minute wait.
 - **Other websites:** browsers can call the API only from the addresses in `FRONTEND_ORIGIN`. The page can contact only its own address and the backend.
 - **Cost:** 10 requests per minute, 2 at once, and a daily limit on AI calls.
-- **Privacy:** code is never written to the log, and LangSmith tracing is off. Snippets are sent to OpenAI or Anthropic, so don't paste secrets. Text that looks like a key needs confirmation first.
+- **Privacy:** code is never written to the log, and LangSmith tracing is always turned off, even if the host enables it. When an AI provider call fails, the log keeps only its status, error code and request ID. Snippets are sent to OpenAI or Anthropic, so don't paste secrets. Text that looks like a key needs confirmation first.
 
 All limits are in `src/limits.js`.
 
@@ -188,12 +188,12 @@ All except `/health`, `GET /api/session` and `/api/login` need an `Authorization
 
 ## Checks
 
-Measured on 23 December 2026 with Node.js 22.24 on Linux:
+Measured on 24 December 2026 with Node.js 22.24 on Linux:
 
 | Check             | Result                                                |
 | ----------------- | ----------------------------------------------------- |
-| Tests             | 101 passed, 0 failed                                  |
-| Coverage of `src` | 98.5% of lines, 95.7% of branches, 95.2% of functions |
+| Tests             | 116 passed, 0 failed                                  |
+| Coverage of `src` | 99.0% of lines, 95.7% of branches, 95.7% of functions |
 | ESLint            | No problems                                           |
 | Dependency audit  | 0 known vulnerabilities (`npm audit`)                 |
 

@@ -11,7 +11,12 @@ export function errorHandler(logger) {
     if (response.headersSent || response.destroyed) return;
     const known = toAppError(error);
     if (known.status >= 500) {
-      logger.error('request failed', { path: request.path, code: known.code, cause: error.name });
+      logger.error('request failed', {
+        path: request.path,
+        code: known.code,
+        cause: error.name,
+        provider: error.provider,
+      });
     }
     response.status(known.status).json({
       error: { code: known.code, message: known.message, ...known.details },

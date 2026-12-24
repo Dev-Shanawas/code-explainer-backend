@@ -94,14 +94,14 @@ function needsConfirmation(kind, message, details = {}) {
   return new AppError(409, 'NEEDS_CONFIRMATION', message, { kind, ...details });
 }
 
-/** Things worth telling the user that do not stop the explanation. */
+/** Things worth telling the user that do not stop the answer. */
 export function collectNotices(code, facts) {
   const notices = [];
   const instructionLines = findInstructionLines(facts.textRegions);
   if (instructionLines.length > 0) {
     notices.push({
       kind: 'injection',
-      message: `Text on line ${instructionLines.join(', ')} reads like instructions to an AI. It was treated as part of the code. Read this explanation with extra care.`,
+      message: `Text on line ${instructionLines.join(', ')} reads like instructions to an AI. It was treated as part of the code. Read this answer with extra care.`,
     });
   }
   if (hasHiddenCharacters(code)) {

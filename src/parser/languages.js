@@ -20,6 +20,7 @@ export const LANGUAGES = {
     grammar: 'tree-sitter-python.wasm',
     functions: words('function_definition lambda'),
     classes: words('class_definition'),
+    methodOwners: words('class_definition'),
     loops: words('for_statement while_statement'),
     comprehensions: words(
       'list_comprehension set_comprehension dictionary_comprehension generator_expression',
@@ -44,6 +45,7 @@ export const LANGUAGES = {
       'function_declaration function_expression generator_function_declaration generator_function arrow_function method_definition',
     ),
     classes: words('class_declaration class'),
+    methodOwners: words('class_declaration class object'),
     loops: words('for_statement for_in_statement while_statement do_statement'),
     comprehensions: new Set(),
     branches: words('if_statement switch_statement try_statement ternary_expression'),

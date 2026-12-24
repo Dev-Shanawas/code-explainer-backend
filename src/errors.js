@@ -1,4 +1,4 @@
-/** An error that is safe to show to the user. */
+/** An error that is safe to show to the user. `provider`, if set, is only for the log. */
 export class AppError extends Error {
   /**
    * @param {number} status HTTP status

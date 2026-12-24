@@ -1,6 +1,7 @@
 import { AppError } from '../errors.js';
 import { optimizationReplySchema } from '../validation/schemas.js';
-import { normalizeNewlines } from '../validation/text.js';
+import { collectNotices } from '../validation/snippet.js';
+import { normalizeNewlines, restoreHiddenCharacters } from '../validation/text.js';
 import { buildCheckedGraph } from './graph.js';
 import { buildSnippetMessage, OPTIMIZE_RULES } from './prompts.js';
 import { verifyOptimization } from './verify.js';
@@ -24,13 +25,14 @@ export function createOptimizer(model) {
       rules: OPTIMIZE_RULES,
       message: buildSnippetMessage(state),
     }),
-    verify: verifyOptimization,
+    verify: (state) => verifyOptimization({ ...state, reply: withRestoredCode(state) }),
     listProblems: (problems) => problems,
   });
 
   return async (snippet, options) => {
-    const { code, reply, check, flagged } = await graph.invoke(snippet, options);
-    const optimizedCode = normalizeNewlines(reply.code);
+    const state = await graph.invoke(snippet, options);
+    const { code, facts, reply, check, flagged } = state;
+    const optimizedCode = normalizeNewlines(withRestoredCode(state).code);
     const changed = reply.changed && optimizedCode.trim() !== code.trim();
     return {
       status: flagged ? 'flagged' : 'checked',
@@ -39,6 +41,12 @@ export function createOptimizer(model) {
       summary: reply.summary,
       risks: reply.risks,
       problems: check,
+      notices: collectNotices(code, facts),
     };
   };
+}
+
+/** The prompt shows hidden characters as labels, and the model may copy them. */
+function withRestoredCode({ reply, code }) {
+  return { ...reply, code: restoreHiddenCharacters(reply.code, code) };
 }

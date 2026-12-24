@@ -40,9 +40,24 @@ export function createModel({ provider, apiKey, model, baseUrl }) {
         const checked = stopReason === 'end_turn' ? schema.safeParse(parsed) : { success: false };
         return { parsed: checked.success ? checked.data : null, stopReason };
       } catch (error) {
-        throw toAppError(error, signal, details);
+        const safeError = toAppError(error, signal, details);
+        if (safeError instanceof AppError) safeError.provider = describeFailure(error);
+        throw safeError;
       }
     },
+  };
+}
+
+/**
+ * Keeps what helps to diagnose a failure. The provider's message is left out,
+ * because it can repeat the user's code.
+ */
+function describeFailure(error) {
+  const identifier = (value) => (/^[\w.-]{1,100}$/.test(value ?? '') ? value : undefined);
+  return {
+    status: error.status,
+    code: identifier(error.code) ?? identifier(error.cause?.code) ?? identifier(error.type),
+    requestId: identifier(error.requestID ?? error.request_id),
   };
 }
 

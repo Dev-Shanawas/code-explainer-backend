@@ -95,8 +95,16 @@ describe('compareComplexity', () => {
 });
 
 describe('verifyOptimization', () => {
-  const problems = (code, changed = true) =>
-    verifyOptimization({ reply: { changed, code }, facts, language: 'python' });
+  const compare = (language, original, code, changed = true) =>
+    verifyOptimization({
+      reply: { changed, code },
+      facts: analyze(language, original),
+      language,
+      code: original,
+    });
+  const problems = (code, changed) => compare('python', PYTHON, code, changed);
+  const TWO_CLASSES =
+    'class A:\n    def __init__(self, x):\n        self.x = x\n\nclass B:\n    def __init__(self, y, z):\n        self.y = y\n';
 
   it('accepts code with the same functions and parameters', () => {
     assert.deepEqual(problems('def total( items ):\n    return sum(items)\n'), []);
@@ -111,5 +119,37 @@ describe('verifyOptimization', () => {
     );
     assert.match(problems('def total(items:\n    return')[0], /syntax error/);
     assert.match(problems('  ')[0], /empty/);
+  });
+
+  it('keeps methods with the same name in different classes apart', () => {
+    const unchanged = [
+      ['python', TWO_CLASSES],
+      ['javascript', 'class A { constructor(x) {} }\nclass B { constructor(y, z) {} }'],
+      ['javascript', 'const a = { go(x) {} };\nconst b = { go(y, z) {} };'],
+      ['javascript', 'class A { get size() { return 1; } set size(value) {} }'],
+    ];
+    for (const [language, code] of unchanged) {
+      assert.deepEqual(compare(language, code, code), [], code);
+    }
+    assert.deepEqual(compare('python', TWO_CLASSES, TWO_CLASSES.replace('y, z', 'y')), [
+      'The parameters of "B.__init__" changed from (self, y, z) to (self, y).',
+    ]);
+  });
+
+  it('catches a renamed class and a missing method', () => {
+    assert.deepEqual(compare('python', TWO_CLASSES, TWO_CLASSES.replace('class B', 'class C')), [
+      'The class "B" is missing.',
+    ]);
+    const renamed = 'class A:\n    def start(self):\n        pass\n';
+    assert.deepEqual(compare('python', renamed, renamed.replace('start', 'begin')), [
+      'The function "A.start" is missing.',
+    ]);
+  });
+
+  it('catches invisible characters and labels that the original lacks', () => {
+    for (const added of ['\u200B', '<U+200B>']) {
+      const code = PYTHON.replace('return result', `return result  # ${added}`);
+      assert.match(problems(code)[0], /invisible characters/);
+    }
   });
 });

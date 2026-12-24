@@ -7,8 +7,8 @@ import { AppError } from '../errors.js';
  * @property {number} endLine
  *
  * @typedef {object} Facts
- * @property {(Block & {name: string|null, params: string, topLevel: boolean})[]} functions
- * @property {Block[]} classes
+ * @property {(Block & {name: string|null, owner: string|null, params: string, topLevel: boolean})[]} functions
+ * @property {(Block & {name: string|null, topLevel: boolean})[]} classes
  * @property {(Block & {depth: number})[]} loops
  * @property {Block[]} branches
  * @property {{name: string, line: number}[]} calls
@@ -34,7 +34,7 @@ export function collectFacts(tree, code, language, maxDepth) {
   const facts = emptyFacts();
   const comments = [];
   const cursor = tree.walk();
-  const stack = [{ loopDepth: 0, functions: [] }];
+  const stack = [{ loopDepth: 0, functions: [], owner: null, ownsMethods: false }];
 
   let hasNext = true;
   while (hasNext) {
@@ -90,7 +90,8 @@ function visit({ node, field, context, language, facts, comments }) {
   const loopDepth = RUNS_ONCE.has(field)
     ? (context.outerDepth ?? context.loopDepth)
     : context.loopDepth;
-  const current = { loopDepth, functions: context.functions };
+  const { functions, owner, ownsMethods } = context;
+  const current = { loopDepth, functions, owner, ownsMethods };
 
   if (node.isError || node.isMissing) {
     facts.errorCount += 1;
@@ -108,23 +109,51 @@ function visit({ node, field, context, language, facts, comments }) {
   if (language.strings.has(node.type)) {
     facts.textRegions.push({ text: node.text, line: line(node) });
   }
-  if (language.classes.has(node.type)) facts.classes.push(block(node, 'class'));
+  if (language.methodOwners.has(node.type)) enterOwner(node, current, language, facts);
   if (language.branches.has(node.type)) facts.branches.push(block(node, node.type));
 
   if (language.functions.has(node.type)) return enterFunction(node, current, facts);
   return enterLoopOrCall(node, current, language, facts);
 }
 
+/** Makes a class or object the owner of the functions defined inside it. */
+function enterOwner(node, context, language, facts) {
+  const name = definedName(node);
+  context.owner = [context.owner, name].filter(Boolean).join('.') || null;
+  context.ownsMethods = true;
+  if (language.classes.has(node.type)) {
+    facts.classes.push({
+      ...block(node, 'class'),
+      name: name && context.owner,
+      topLevel: context.functions.length === 0,
+    });
+  }
+}
+
 function enterFunction(node, context, facts) {
-  const name = functionName(node);
+  const name = definedName(node);
+  const isMethod = context.ownsMethods && !bindsOwnName(node);
   const parameters = node.childForFieldName('parameters') ?? node.childForFieldName('parameter');
   facts.functions.push({
     ...block(node, 'function'),
     name,
+    owner: context.owner,
     params: (parameters?.text ?? '').replace(/\s+/g, ' '),
     topLevel: context.functions.length === 0,
   });
-  return { loopDepth: context.loopDepth, functions: [...context.functions, name] };
+  return {
+    ...context,
+    functions: [...context.functions, { name, isMethod }],
+    ownsMethods: false,
+  };
+}
+
+/** `{ open: function open() {} }` can call itself as open(), unlike a method. */
+function bindsOwnName(node) {
+  return (
+    ['function_expression', 'generator_function'].includes(node.type) &&
+    node.childForFieldName('name') !== null
+  );
 }
 
 function enterLoopOrCall(node, context, language, facts) {
@@ -140,7 +169,7 @@ function enterLoopOrCall(node, context, language, facts) {
   facts.loops.push({ ...block(node, node.type), depth });
   facts.maxLoopDepth = Math.max(facts.maxLoopDepth, depth);
   // For array.map(...), only the arguments repeat, not the array expression.
-  return { loopDepth: depth, outerDepth: context.loopDepth, functions: context.functions };
+  return { ...context, loopDepth: depth, outerDepth: context.loopDepth };
 }
 
 /** Records a call and returns 1 when it loops over a collection, else 0. */
@@ -154,14 +183,18 @@ function recordCall(node, context, language, facts) {
 
   facts.calls.push({ name, line: line(callee) });
   const owner = isMember ? callee.childForFieldName(object)?.text : null;
-  const callsItself = context.functions.includes(name);
-  if (callsItself && (!isMember || language.selfNames.has(owner))) {
+  // Inside a method named open, a plain open() is some other function.
+  const callsItself = context.functions.some(
+    (item) => item.name === name && (isMember ? language.selfNames.has(owner) : !item.isMethod),
+  );
+  if (callsItself) {
     facts.recursiveFunctions.push(name);
   }
   return isMember && language.loopMethods.has(name) ? 1 : 0;
 }
 
-function functionName(node) {
+/** The name of a function, class or object, from its definition or variable. */
+function definedName(node) {
   const own = node.childForFieldName('name');
   if (own) return own.text;
   const isAssigned = ['variable_declarator', 'assignment', 'pair'].includes(node.parent?.type);

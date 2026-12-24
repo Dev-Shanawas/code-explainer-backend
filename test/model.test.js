@@ -139,6 +139,22 @@ for (const [provider, { model: modelName, path, reply, checkRequest }] of Object
       assert.equal(received.length, 1);
     });
 
+    it('keeps the status, code and request ID for the log, but not the message', async () => {
+      respond = (response) => {
+        response.setHeader('request-id', 'req_1');
+        response.setHeader('x-request-id', 'req_1');
+        failure(400, 'model_not_found')(response);
+      };
+      await assert.rejects(ask(), (error) => {
+        assert.equal(error.code, 'MODEL_REJECTED');
+        assert.equal(error.provider.status, 400);
+        assert.equal(error.provider.requestId, 'req_1');
+        assert.ok(error.provider.code);
+        assert.doesNotMatch(JSON.stringify(error), /secret detail/);
+        return true;
+      });
+    });
+
     it('retries a busy server, then says it is busy', async () => {
       respond = failure(503);
       await assert.rejects(ask(), { code: 'MODEL_BUSY' });

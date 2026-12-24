@@ -28,12 +28,32 @@ export function hasHiddenCharacters(code) {
   return code.search(HIDDEN_CHARACTERS) !== -1;
 }
 
+const labelFor = (character) =>
+  `<U+${character.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}>`;
+
 /** Makes hidden characters readable, for example <U+202E>. */
 export function revealHiddenCharacters(code) {
-  return code.replace(
-    HIDDEN_CHARACTERS,
-    (character) => `<U+${character.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}>`,
-  );
+  return code.replace(HIDDEN_CHARACTERS, labelFor);
+}
+
+/**
+ * Turns labels the model copied from its prompt back into the characters they
+ * stand for. A label the original code already contained as text is left alone.
+ */
+export function restoreHiddenCharacters(code, original) {
+  const hidden = new Set(original.match(HIDDEN_CHARACTERS));
+  return [...hidden]
+    .filter((character) => !original.includes(labelFor(character)))
+    .reduce((text, character) => text.replaceAll(labelFor(character), character), code);
+}
+
+/** Finds hidden characters, or labels for them, that the original lacks. */
+export function addsHiddenCharacters(code, original) {
+  const found = [
+    ...(code.match(HIDDEN_CHARACTERS) ?? []),
+    ...(code.match(/<U\+[0-9A-F]{4,6}>/g) ?? []),
+  ];
+  return found.some((text) => !original.includes(text));
 }
 
 export function containsSecret(code) {

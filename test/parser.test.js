@@ -52,6 +52,19 @@ describe('analyze', () => {
     assert.deepEqual(analyze('javascript', unrelated).recursiveFunctions, []);
   });
 
+  it('does not count a call to another function with the same name as a method', () => {
+    const recursive = (language, code) => analyze(language, code).recursiveFunctions;
+    const python = (call) => `class F:\n    def open(self):\n        return ${call}\n`;
+    assert.deepEqual(recursive('python', python('open(self.path)')), []);
+    assert.deepEqual(recursive('python', python('self.open()')), ['open']);
+    assert.deepEqual(recursive('python', python('cls.open()')), ['open']);
+    assert.deepEqual(recursive('javascript', 'class A { fetch() { return fetch("/x"); } }'), []);
+    assert.deepEqual(recursive('javascript', 'const a = { fetch: () => fetch("/x") };'), []);
+    assert.deepEqual(recursive('javascript', 'const a = { f: function f() { f(); } };'), ['f']);
+    const nested = 'class A:\n    def go(self):\n        def walk(n):\n            walk(n - 1)\n';
+    assert.deepEqual(recursive('python', nested), ['walk']);
+  });
+
   it('keeps reading valid code around a syntax error', () => {
     const facts = analyze('python', 'def ok():\n    return 1\n\ndef bad(:\n    return 2\n');
     assert.ok(facts.errorCount > 0);
